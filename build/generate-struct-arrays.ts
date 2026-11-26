@@ -21,6 +21,7 @@ import {lineLayoutAttributes} from '../src/data/bucket/line_attributes.ts';
 import {lineLayoutAttributesExt} from '../src/data/bucket/line_attributes_ext.ts';
 import {patternAttributes} from '../src/data/bucket/pattern_attributes.ts';
 import {dashAttributes} from '../src/data/bucket/dash_attributes.ts';
+import {meshAttributes} from '../src/data/bucket/mesh_attributes.ts';
 // symbol layer specific arrays
 import {
     symbolLayoutAttributes,
@@ -146,7 +147,8 @@ const layoutAttributes = {
     line: lineLayoutAttributes,
     lineExt: lineLayoutAttributesExt,
     pattern: patternAttributes,
-    dash: dashAttributes
+    dash: dashAttributes,
+    mesh: meshAttributes
 };
 for (const name in layoutAttributes) {
     createStructArrayType(`${name.replace(/-/g, '_')}_layout`, layoutAttributes[name]);

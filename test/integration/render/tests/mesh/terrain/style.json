@@ -1,0 +1,51 @@
+{
+  "version": 8,
+  "metadata": {
+    "test": {
+      "width": 256,
+      "height": 256
+    }
+  },
+  "center": [11.5257, 47.3448],
+  "zoom": 16.6,
+  "pitch": 60,
+  "bearing": -60,
+  "sources": {
+    "terrain": {
+      "type": "raster-dem",
+      "tiles": ["local://tiles/terrain-shading/{z}-{x}-{y}.terrain.png"],
+      "maxzoom": 12,
+      "tileSize": 256
+    },
+    "landmarks": {
+      "type": "vector",
+      "encoding": "mlt",
+      "tiles": ["local://tiles/mlt-mesh/{z}/{x}/{y}.mlt"],
+      "minzoom": 16,
+      "maxzoom": 16
+    }
+  },
+  "layers": [
+    {
+      "id": "background",
+      "type": "background",
+      "paint": {"background-color": "#ffffff"}
+    },
+    {
+      "id": "hillshade",
+      "type": "hillshade",
+      "source": "terrain",
+      "paint": {"hillshade-exaggeration": 1}
+    },
+    {
+      "id": "landmarks",
+      "type": "mesh",
+      "source": "landmarks",
+      "source-layer": "landmarks"
+    }
+  ],
+  "terrain": {
+    "source": "terrain",
+    "exaggeration": 1
+  }
+}

@@ -1612,7 +1612,7 @@ export class Style extends Evented<MapEventType> {
         //      This means that that the line_layer feature is above the extrusion_layer_b feature despite
         //      it being in an earlier layer.
 
-        const isLayer3D = layerId => this._layers[layerId].type === 'fill-extrusion';
+        const isLayer3D = layerId => this._layers[layerId].is3D();
 
         const layerIndex = {};
         const features3D: QueryRenderedFeaturesResultsItem[] = [];

@@ -15,6 +15,7 @@ import {EXTENT_BOUNDS} from '../data/extent_bounds.ts';
 import {GEOJSON_TILE_LAYER_NAME} from '../data/feature_index.ts';
 import {hasRasterTransition, isRasterType, updateFadingTiles} from './tile_manager_raster.ts';
 import {backfillDEM} from './tile_manager_raster_dem.ts';
+import {drawsMeshes, trimMeshTileCache, withNeighbourTiles} from './tile_manager_mesh.ts';
 import {InViewTiles} from './tile_manager_in_view_tiles.ts';
 import {MapSourceDataEvent, type SourceEventType} from '../ui/events.ts';
 
@@ -539,6 +540,7 @@ export class TileManager extends Evented<SourceEventType> {
         }
         this.transform = transform;
         this.terrain = terrain;
+        const meshes = this._source.type === 'vector' && drawsMeshes(this.map?.style?._layers, this.id, transform.zoom);
 
         this.updateCacheSize(transform);
         this.handleWrapJump(this.transform.center.lng);
@@ -554,7 +556,7 @@ export class TileManager extends Evented<SourceEventType> {
             idealTileIDs = coveringTiles(transform, {
                 tileSize: this.usedForTerrain ? this.tileSize : this._source.tileSize,
                 minzoom: this._source.minzoom,
-                maxzoom: this._source.type === 'vector' && this.map._zoomLevelsToOverscale !== undefined
+                maxzoom: this._source.type === 'vector' && this.map._zoomLevelsToOverscale !== undefined && !meshes
                     ? Math.max(this._source.maxzoom, transform.maxZoom - this.map._zoomLevelsToOverscale)
                     : this._source.maxzoom,
                 roundZoom: this.usedForTerrain ? false : this._source.roundZoom,
@@ -563,6 +565,8 @@ export class TileManager extends Evented<SourceEventType> {
                 calculateTileZoom: this._source.calculateTileZoom,
                 maxContentElevation: this._updateMaxContentElevation(),
             });
+
+            if (meshes) idealTileIDs = withNeighbourTiles(idealTileIDs);
 
             if (this._source.hasTile) { // tile should be in bounds
                 idealTileIDs = idealTileIDs.filter((coord) => this._source.hasTile(coord));
@@ -599,6 +603,7 @@ export class TileManager extends Evented<SourceEventType> {
             this._cleanUpRasterTiles(retain);
         } else {
             this._cleanUpVectorTiles(retain);
+            if (meshes) trimMeshTileCache(this._outOfViewCache);
         }
     }
 

@@ -1,0 +1,31 @@
+{
+  "version": 8,
+  "metadata": {
+    "test": {
+      "width": 256,
+      "height": 256,
+      "queryGeometry": [40, 60]
+    }
+  },
+  "center": [9.9983, 53.55172],
+  "zoom": 17.2,
+  "pitch": 55,
+  "bearing": -30,
+  "sources": {
+    "landmarks": {
+      "type": "vector",
+      "encoding": "mlt",
+      "tiles": ["local://tiles/mlt-mesh/{z}/{x}/{y}.mlt"],
+      "minzoom": 16,
+      "maxzoom": 16
+    }
+  },
+  "layers": [
+    {
+      "id": "landmarks",
+      "type": "mesh",
+      "source": "landmarks",
+      "source-layer": "landmarks"
+    }
+  ]
+}

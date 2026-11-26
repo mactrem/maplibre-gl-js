@@ -14,12 +14,14 @@ import {now, restoreNow, setNow} from '../util/time_control.ts';
 import {createMercatorTransform} from '../geo/projection/mercator_transform.ts';
 import {createGlobeTransform} from '../geo/projection/globe_transform.ts';
 import {coveringTiles} from '../geo/projection/covering_tiles.ts';
+import {createStyleLayer} from '../style/create_style_layer.ts';
 
 import type {TileCache} from './tile_cache.ts';
 import type {Map} from '../ui/map.ts';
 import type {Dispatcher} from '../util/dispatcher.ts';
 import type {StyleSpecification} from '@maplibre/maplibre-gl-style-spec';
 import type {SymbolBucket} from '../data/bucket/symbol_bucket.ts';
+import type {StyleLayer} from '../style/style_layer.ts';
 
 class SourceMock extends Evented implements Source {
     id: string;
@@ -725,6 +727,29 @@ describe('TileManager.update', () => {
         await dataPromise;
         tileManager.update(transform);
         expect(tileManager.getIds()).toEqual([new OverscaledTileID(0, 0, 0, 0, 0).key]);
+    });
+
+    test('draws a vector source that a mesh layer draws from its maxzoom tiles past maxzoom, with the tiles around them', async () => {
+        const transform = createMercatorTransform();
+        transform.resize(512, 512);
+        transform.setZoom(16);
+        const meshLayer = createStyleLayer({id: 'landmarks', type: 'mesh', source: 'id', 'source-layer': 'landmarks'}, {});
+
+        async function idealTiles(layers: Record<string, StyleLayer>): Promise<OverscaledTileID[]> {
+            const tileManager = createTileManager({type: 'vector', maxzoom: 14});
+            const dataPromise = waitForEvent(tileManager, 'data', e => e.sourceDataType === 'metadata');
+            tileManager.onAdd({_zoomLevelsToOverscale: 4, style: {_layers: layers}} as unknown as Map);
+            await dataPromise;
+            tileManager.update(transform);
+            return tileManager.getIds().map((id) => tileManager.getTileByID(id).tileID);
+        }
+
+        const sliced = await idealTiles({});
+        const meshes = await idealTiles({landmarks: meshLayer});
+
+        expect(new Set(sliced.map(({canonical}) => canonical.z))).toEqual(new Set([16]));
+        expect(new Set(meshes.map(({canonical, overscaledZ}) => `${canonical.z}:${overscaledZ}`))).toEqual(new Set(['14:16']));
+        expect(meshes.length).toBeGreaterThan(new Set(sliced.map((tileID) => tileID.scaledTo(14).key)).size);
     });
 
     test('adds ideal (covering) tiles only once for zoom level on raster maps', async () => {

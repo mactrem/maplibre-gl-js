@@ -14,6 +14,7 @@ import {polygonIntersectsBox} from '../util/intersection_tests.ts';
 import {PossiblyEvaluated} from '../style/properties.ts';
 import {FeatureIndexArray} from './array_types.g.ts';
 import {MLTVectorTile} from '../source/vector_tile_mlt.ts';
+import '../source/vector_tile_mlt_mesh.ts';
 import {Bounds} from '../geo/bounds.ts';
 import {VectorTile} from '@mapbox/vector-tile';
 
@@ -71,6 +72,8 @@ export class FeatureIndex {
     promoteId?: PromoteIdSpecification;
     encoding: TileEncoding;
     rawTileData: ArrayBuffer;
+    /** Deserialized `MLTMeshLayer` instances omitted from {@link rawTileData}, keyed by layer name. */
+    meshLayers?: Record<string, VectorTileLayerLike>;
     bucketLayerIDs: string[][];
 
     vtLayers: {[_: string]: VectorTileLayerLike};
@@ -122,6 +125,7 @@ export class FeatureIndex {
                 default:
                     this.vtLayers = new VectorTile(new PbfReader(this.rawTileData)).layers;
             }
+            extend(this.vtLayers, this.meshLayers);
             this.sourceLayerCoder = new DictionaryCoder(this.vtLayers ? Object.keys(this.vtLayers).sort() : [GEOJSON_TILE_LAYER_NAME]);
         }
         return this.vtLayers;
@@ -160,6 +164,7 @@ export class FeatureIndex {
         matching.sort(topDownFeatureComparator);
 
         const result: QueryResults = {};
+        const evaluationParameters = new EvaluationParameters(this.tileID.overscaledZ);
         let previousIndex;
         for (const index of matching) {
 
@@ -196,7 +201,8 @@ export class FeatureIndex {
                         unwrappedTileID: this.tileID.toUnwrapped(),
                         getElevation: args.getElevation
                     });
-                }
+                },
+                evaluationParameters
             );
         }
 
@@ -220,7 +226,8 @@ export class FeatureIndex {
             styleLayer: StyleLayer,
             featureState: any,
             id: string | number | void
-        ) => boolean | number): void {
+        ) => boolean | number,
+        evaluationParameters: EvaluationParameters = new EvaluationParameters(this.tileID.overscaledZ)): void {
 
         const layerIDs = this.bucketLayerIDs[bucketIndex];
         if (filterLayerIDs && !layerIDs.some(id => filterLayerIDs.has(id)))
@@ -232,10 +239,10 @@ export class FeatureIndex {
 
         if (filter.needGeometry) {
             const evaluationFeature = toEvaluationFeature(feature, true);
-            if (!filter.filter(new EvaluationParameters(this.tileID.overscaledZ), evaluationFeature, this.tileID.canonical)) {
+            if (!filter.filter(evaluationParameters, evaluationFeature, this.tileID.canonical)) {
                 return;
             }
-        } else if (!filter.filter(new EvaluationParameters(this.tileID.overscaledZ), feature)) {
+        } else if (!filter.filter(evaluationParameters, feature)) {
             return;
         }
 
@@ -257,16 +264,14 @@ export class FeatureIndex {
                 featureState = sourceFeatureState.getState(styleLayer.sourceLayer || GEOJSON_TILE_LAYER_NAME, id);
             }
 
-            const serializedLayer = extend({}, serializedLayers[layerID]);
-
-            serializedLayer.paint = evaluateProperties(serializedLayer.paint, styleLayer.paint, feature, featureState, availableImages);
-            serializedLayer.layout = evaluateProperties(serializedLayer.layout, styleLayer.layout, feature, featureState, availableImages);
-
             const intersectionZ = !intersectionTest || intersectionTest(feature, styleLayer, featureState);
             if (!intersectionZ) {
-                // Only applied for non-symbol features
                 continue;
             }
+
+            const serializedLayer = extend({}, serializedLayers[layerID]);
+            serializedLayer.paint = evaluateProperties(serializedLayer.paint, styleLayer.paint, feature, featureState, availableImages);
+            serializedLayer.layout = evaluateProperties(serializedLayer.layout, styleLayer.layout, feature, featureState, availableImages);
 
             const geojsonFeature = new GeoJSONFeature(feature, this.z, this.x, this.y, id, worldCoordinateHelper) as MapGeoJSONFeature;
             geojsonFeature.layer = serializedLayer;
@@ -296,6 +301,7 @@ export class FeatureIndex {
         this.loadVTLayers();
 
         const filter = featureFilter(filterParams.filterSpec, 'queryRenderedFeatures symbol filter', filterParams.globalState);
+        const evaluationParameters = new EvaluationParameters(this.tileID.overscaledZ);
 
         for (const symbolFeatureIndex of symbolFeatureIndexes) {
             this.loadMatchingFeature(
@@ -308,7 +314,10 @@ export class FeatureIndex {
                 availableImages,
                 styleLayers,
                 serializedLayers,
-                filterParams.worldCoordinateHelper
+                filterParams.worldCoordinateHelper,
+                undefined,
+                undefined,
+                evaluationParameters
             );
 
         }

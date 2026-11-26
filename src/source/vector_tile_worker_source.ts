@@ -8,7 +8,7 @@ import {BoundedLRUCache} from '../tile/tile_cache.ts';
 import {ensureError, extend} from '../util/util.ts';
 import {RequestPerformance} from '../util/request_performance.ts';
 import {VectorTileOverzoomed, sliceVectorTileLayer} from './vector_tile_overzoomed.ts';
-import {MLTVectorTile} from './vector_tile_mlt.ts';
+import {decodeMltTile, meshTileForMainThread} from './vector_tile_mlt_v2.ts';
 
 import type {
     WorkerSource,
@@ -51,7 +51,7 @@ export class VectorTileWorkerSource implements WorkerSource {
         try {
             const vectorTile = params.encoding !== 'mlt'
                 ? new VectorTile(new PbfReader(rawData))
-                : new MLTVectorTile(rawData);
+                : decodeMltTile(rawData);
 
             return {vectorTile, rawData};
         } catch (ex) {
@@ -135,10 +135,11 @@ export class VectorTileWorkerSource implements WorkerSource {
         // we no longer need to store it in the worker or transfer additional copies of it.
         if (parseState) {
             const {rawData, cacheControl, resourceTiming} = parseState;
+            const meshTile = params.encoding === 'mlt' ? meshTileForMainThread(rawData, workerTile.vectorTile) : undefined;
             // Overzoomed tiles are always re-encoded to MVT protobuf by _getOverzoomTile
             const encoding = params.overzoomParameters ? 'mvt' : params.encoding;
             // Return a copy of rawData to the main thread to avoid clearing the worker's buffer
-            result = extend({rawTileData: rawData.slice(0), encoding}, result, cacheControl, resourceTiming);
+            result = extend({rawTileData: meshTile?.rawTileData ?? rawData.slice(0), meshLayers: meshTile?.meshLayers, encoding}, result, cacheControl, resourceTiming);
             this.tileState.removeParsing(workerTile.uid);
         } else if (workerTile.etag) {
             // Reload: return the stored etag since the main thread overwrites the tile's etag with every

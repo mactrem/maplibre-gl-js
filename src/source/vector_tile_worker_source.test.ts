@@ -694,3 +694,45 @@ describe('vector tile worker source', () => {
         expect(res.etagUnmodified).toBe(true);
     });
 });
+
+describe('vector tile worker source with MLT meshes', () => {
+    const actor = {sendAsync: () => Promise.resolve({})} as IActor;
+    let server: FakeServer;
+
+    beforeEach(() => {
+        vi.restoreAllMocks();
+        global.fetch = null;
+        server = fakeServer.create();
+    });
+
+    afterEach(() => {
+        server.restore();
+    });
+
+    test('hands the main thread the Meshes layers of a tile without their meshes, for its queries to read their footprints', async () => {
+        const layerIndex = new StyleLayerIndex([{id: 'landmarks', type: 'mesh', source: 'landmarks', 'source-layer': 'landmarks'}], {});
+        const source = new VectorTileWorkerSource(actor, layerIndex, []);
+        server.respondWith(new Uint8Array(fs.readFileSync('test/integration/assets/tiles/mlt-mesh/16/34588/21180.mlt')).buffer);
+
+        const promise = source.loadTile({
+            source: 'landmarks',
+            uid: 0,
+            tileID: new OverscaledTileID(16, 0, 16, 34588, 21180),
+            request: {url: 'http://localhost:2900/16/34588/21180.mlt'},
+            encoding: 'mlt',
+            subdivisionGranularity: SubdivisionGranularitySetting.noSubdivision
+        } as WorkerTileParameters);
+        server.respond();
+        const result = await promise as WorkerTileWithData;
+
+        expect(result.encoding).toBe('mlt');
+        expect(result.rawTileData.byteLength).toBe(0);
+        expect(result.buckets).toHaveLength(1);
+        const {featureIndex} = result;
+        featureIndex.rawTileData = result.rawTileData;
+        featureIndex.encoding = result.encoding;
+        featureIndex.meshLayers = result.meshLayers;
+        const footprints = featureIndex.loadVTLayers().landmarks;
+        expect(Array.from({length: footprints.length}, (_, i) => footprints.feature(i).properties.render_height)).toEqual([60, 16, 3, 8]);
+    });
+});

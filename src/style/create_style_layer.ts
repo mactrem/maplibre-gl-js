@@ -8,6 +8,7 @@ import {LineStyleLayer} from './style_layer/line_style_layer.ts';
 import {SymbolStyleLayer} from './style_layer/symbol_style_layer.ts';
 import {BackgroundStyleLayer} from './style_layer/background_style_layer.ts';
 import {RasterStyleLayer} from './style_layer/raster_style_layer.ts';
+import {MeshStyleLayer} from './style_layer/mesh_style_layer.ts';
 import {CustomStyleLayer, type CustomLayerInterface} from './style_layer/custom_style_layer.ts';
 
 import type {LayerSpecification} from '@maplibre/maplibre-gl-style-spec';
@@ -23,6 +24,7 @@ export type AnyStyleLayer =
     | SymbolStyleLayer
     | BackgroundStyleLayer
     | RasterStyleLayer
+    | MeshStyleLayer
     | CustomStyleLayer;
 
 export function createStyleLayer(layer: LayerSpecification | CustomLayerInterface, globalState: Record<string, any>): AnyStyleLayer {
@@ -46,6 +48,8 @@ export function createStyleLayer(layer: LayerSpecification | CustomLayerInterfac
             return new HillshadeStyleLayer(layer, globalState);
         case 'line':
             return new LineStyleLayer(layer, globalState);
+        case 'mesh':
+            return new MeshStyleLayer(layer, globalState);
         case 'raster':
             return new RasterStyleLayer(layer, globalState);
         case 'symbol':

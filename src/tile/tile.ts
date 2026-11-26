@@ -77,6 +77,7 @@ export class Tile {
     latestFeatureIndex: FeatureIndex | null;
     latestRawTileData: ArrayBuffer;
     latestEncoding: TileEncoding;
+    latestMeshLayers?: Record<string, VectorTileLayerLike>;
     imageAtlas: ImageAtlas;
     imageAtlasTexture: Texture;
     dashPositions: {[_: string]: DashEntry};
@@ -283,6 +284,7 @@ export class Tile {
                 // 'reloadTile'
                 this.latestRawTileData = data.rawTileData;
                 this.latestEncoding = data.encoding;
+                this.latestMeshLayers = data.meshLayers;
                 this.latestFeatureIndex.rawTileData = data.rawTileData;
                 this.latestFeatureIndex.encoding = data.encoding;
             } else if (this.latestRawTileData) {
@@ -291,6 +293,7 @@ export class Tile {
                 this.latestFeatureIndex.rawTileData = this.latestRawTileData;
                 this.latestFeatureIndex.encoding = this.latestEncoding;
             }
+            this.latestFeatureIndex.meshLayers = this.latestMeshLayers;
         }
         this.collisionBoxArray = data.collisionBoxArray;
         this.buckets = deserializeBucket(data.buckets, style);

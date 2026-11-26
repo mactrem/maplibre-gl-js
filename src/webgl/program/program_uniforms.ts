@@ -7,6 +7,7 @@ import {hillshadeUniforms, hillshadePrepareUniforms, type HillshadeUniformsType,
 import {colorReliefUniforms, type ColorReliefUniformsType} from './color_relief_program.ts';
 import {lineUniforms, lineGradientUniforms, linePatternUniforms, lineSDFUniforms, lineGradientSDFUniforms, type LineUniformsType, type LineGradientUniformsType, type LinePatternUniformsType, type LineSDFUniformsType, type LineGradientSDFUniformsType} from './line_program.ts';
 import {layerOpacityUniforms, type LayerOpacityUniformsType} from './layer_opacity_program.ts';
+import {meshUniforms, type MeshUniformsType} from './mesh_program.ts';
 import {rasterUniforms, type RasterUniformsType} from './raster_program.ts';
 import {symbolIconUniforms, symbolSDFUniforms, symbolTextAndIconUniforms, type SymbolIconUniformsType, type SymbolSDFUniformsType, type symbolTextAndIconUniformsType} from './symbol_program.ts';
 import {backgroundUniforms, backgroundPatternUniforms, type BackgroundUniformsType, type BackgroundPatternUniformsType} from './background_program.ts';
@@ -45,6 +46,7 @@ export const programUniforms: {
     lineSDF: (context: Context, locations: UniformLocations) => LineSDFUniformsType;
     lineGradientSDF: (context: Context, locations: UniformLocations) => LineGradientSDFUniformsType;
     layerOpacity: (context: Context, locations: UniformLocations) => LayerOpacityUniformsType;
+    mesh: (context: Context, locations: UniformLocations) => MeshUniformsType;
     raster: (context: Context, locations: UniformLocations) => RasterUniformsType;
     symbolIcon: (context: Context, locations: UniformLocations) => SymbolIconUniformsType;
     symbolSDF: (context: Context, locations: UniformLocations) => SymbolSDFUniformsType;
@@ -80,6 +82,7 @@ export const programUniforms: {
     lineSDF: lineSDFUniforms,
     lineGradientSDF: lineGradientSDFUniforms,
     layerOpacity: layerOpacityUniforms,
+    mesh: meshUniforms,
     raster: rasterUniforms,
     symbolIcon: symbolIconUniforms,
     symbolSDF: symbolSDFUniforms,

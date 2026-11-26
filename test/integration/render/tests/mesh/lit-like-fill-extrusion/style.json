@@ -1,0 +1,69 @@
+{
+  "version": 8,
+  "metadata": {
+    "test": {
+      "width": 256,
+      "height": 256
+    }
+  },
+  "center": [9.99762, 53.55168],
+  "zoom": 17.4,
+  "pitch": 45,
+  "bearing": 30,
+  "light": {
+    "anchor": "map",
+    "position": [1.15, 135, 40],
+    "intensity": 0.6
+  },
+  "sources": {
+    "landmarks": {
+      "type": "vector",
+      "encoding": "mlt",
+      "tiles": ["local://tiles/mlt-mesh/{z}/{x}/{y}.mlt"],
+      "minzoom": 16,
+      "maxzoom": 16
+    },
+    "box": {
+      "type": "geojson",
+      "data": {
+        "type": "Feature",
+        "properties": {},
+        "geometry": {
+          "type": "Polygon",
+          "coordinates": [[
+            [9.99722187, 53.55162173],
+            [9.99752798, 53.55162173],
+            [9.99752798, 53.55180398],
+            [9.99722187, 53.55180398],
+            [9.99722187, 53.55162173]
+          ]]
+        }
+      }
+    }
+  },
+  "layers": [
+    {
+      "id": "background",
+      "type": "background",
+      "paint": {"background-color": "#ffffff"}
+    },
+    {
+      "id": "box",
+      "type": "fill-extrusion",
+      "source": "box",
+      "paint": {
+        "fill-extrusion-color": "#c08040",
+        "fill-extrusion-height": 60,
+        "fill-extrusion-vertical-gradient": false
+      }
+    },
+    {
+      "id": "landmarks",
+      "type": "mesh",
+      "source": "landmarks",
+      "source-layer": "landmarks",
+      "filter": ["==", ["get", "gml_id"], "tower"],
+      "paint": {"mesh-color": "#c08040"}
+    }
+  ]
+}

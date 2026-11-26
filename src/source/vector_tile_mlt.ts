@@ -30,7 +30,7 @@ class MLTVectorTileFeature implements VectorTileFeatureLike {
                 this.type = 0;
         };
         this.extent = extent;
-        this.id = Number(this._featureData.id);
+        this.id = this._featureData.id != null ? Number(this._featureData.id) : undefined;
     }
 
     loadGeometry(): Point[][] {
@@ -52,19 +52,19 @@ class MLTVectorTileLayer implements VectorTileLayerLike {
     length: number;
     version: number;
     extent: number;
-    features: MLTFeature[] = [];
-    
+    private _features: MLTFeature[] | undefined;
+
     constructor(featureTable: FeatureTable) {
         this.featureTable = featureTable;
         this.name = featureTable.name;
         this.extent = featureTable.extent;
         this.version = 2;
-        this.features = featureTable.getFeatures();
-        this.length = this.features.length;
+        this.length = featureTable.numFeatures;
     }
 
     feature(i: number): VectorTileFeatureLike {
-        return new MLTVectorTileFeature(this.features[i], this.extent);
+        this._features ??= this.featureTable.getFeatures();
+        return new MLTVectorTileFeature(this._features[i], this.extent);
     }
 }
 
@@ -72,7 +72,8 @@ export class MLTVectorTile implements VectorTileLike {
     layers: Record<string, VectorTileLayerLike> = {};
 
     constructor(buffer: ArrayBuffer) {
-        const features = decodeTile(new Uint8Array(buffer));
-        this.layers = features.reduce((acc, f) => ({...acc, [f.name]: new MLTVectorTileLayer(f)}), {});
+        for (const table of decodeTile(new Uint8Array(buffer))) {
+            this.layers[table.name] = new MLTVectorTileLayer(table);
+        }
     }
 }

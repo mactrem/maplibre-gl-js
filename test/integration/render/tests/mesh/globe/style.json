@@ -1,0 +1,36 @@
+{
+  "version": 8,
+  "metadata": {
+    "test": {
+      "width": 256,
+      "height": 256
+    }
+  },
+  "projection": {"type": "globe"},
+  "center": [10.07, 53.535],
+  "zoom": 9.6,
+  "pitch": 55,
+  "bearing": -30,
+  "sources": {
+    "landmarks": {
+      "type": "vector",
+      "encoding": "mlt",
+      "tiles": ["local://tiles/mlt-mesh/{z}/{x}/{y}.mlt"],
+      "minzoom": 9,
+      "maxzoom": 9
+    }
+  },
+  "layers": [
+    {
+      "id": "background",
+      "type": "background",
+      "paint": {"background-color": "#ffffff"}
+    },
+    {
+      "id": "landmarks",
+      "type": "mesh",
+      "source": "landmarks",
+      "source-layer": "landmarks"
+    }
+  ]
+}

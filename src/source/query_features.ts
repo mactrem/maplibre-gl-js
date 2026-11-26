@@ -102,14 +102,14 @@ function queryIncludes3DLayer(layers: Set<string> | undefined, styleLayers: {[_:
     if (layers) {
         for (const layerID of layers) {
             const layer = styleLayers[layerID];
-            if (layer?.source === sourceID && layer.type === 'fill-extrusion') {
+            if (layer?.source === sourceID && layer.is3D()) {
                 return true;
             }
         }
     } else {
         for (const key in styleLayers) {
             const layer = styleLayers[key];
-            if (layer.source === sourceID && layer.type === 'fill-extrusion') {
+            if (layer.source === sourceID && layer.is3D()) {
                 return true;
             }
         }

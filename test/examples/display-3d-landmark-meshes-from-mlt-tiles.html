@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <title>Display 3D landmark meshes from MLT tiles</title>
+    <meta property="og:description" content="Use a mesh layer to draw the 3D triangle meshes of an MLT Meshes layer, with a color for each building part." />
+    <meta property="og:category" content="3D Models & Buildings" />
+    <meta property="og:created" content="2026-11-20" />
+    <meta charset='utf-8'>
+    <!-- cspell:ignore Gebäudemodell Freie Hansestadt -->
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link rel='stylesheet' href='../../dist/maplibre-gl.css' />
+    <script src="https://unpkg.com/pmtiles@4.5.0/dist/pmtiles.js"></script>
+    <style>
+        body { margin: 0; padding: 0; }
+        html, body, #map { height: 100%; }
+    </style>
+</head>
+<body>
+<div id="map"></div>
+<script type="module">
+    import * as maplibregl from '../../dist/maplibre-gl-dev.mjs';
+
+    const protocol = new pmtiles.Protocol();
+    maplibregl.addProtocol('pmtiles', protocol.tile);
+
+    const map = new maplibregl.Map({
+        container: 'map',
+        style: 'https://tiles.openfreemap.org/styles/bright',
+        center: [9.9937, 53.5506],
+        zoom: 16.3,
+        pitch: 60,
+        bearing: -30,
+        canvasContextAttributes: {antialias: true}
+    });
+
+    map.on('load', () => {
+        for (const layer of map.getStyle().layers) {
+            if (layer.type === 'fill-extrusion') map.setLayoutProperty(layer.id, 'visibility', 'none');
+        }
+
+        map.addSource('landmarks', {
+            type: 'vector',
+            url: 'pmtiles://https://thurnbauermatthi.github.io/maplibre-tile-spec/hamburg_demo.pmtiles',
+            encoding: 'mlt',
+            attribution: '<a href="https://suche.transparenz.hamburg.de/dataset/3d-gebaeudemodell-lod3-0-hh-hamburg17">3D-Gebäudemodell LoD3.0-HH</a> &copy; Freie und Hansestadt Hamburg, LGV, <a href="https://www.govdata.de/dl-de/by-2-0">dl-de/by-2-0</a>, tiled and simplified'
+        });
+
+        map.addLayer({
+            id: 'landmarks',
+            type: 'mesh',
+            source: 'landmarks',
+            'source-layer': 'landmarks',
+            paint: {
+                'mesh-color': ['match', ['get', 'part'], 'roof', '#b5523b', 'wall', '#e8e0d0', '#9a9a9a']
+            }
+        });
+    });
+</script>
+</body>
+</html>

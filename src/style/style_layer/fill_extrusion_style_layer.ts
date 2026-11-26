@@ -58,13 +58,7 @@ export class FillExtrusionStyleLayer extends StyleLayer {
 
         const height = this.paint.get('fill-extrusion-height').evaluate(feature, featureState);
         const base = this.paint.get('fill-extrusion-base').evaluate(feature, featureState);
-
-        const projectedQueryGeometry = projectQueryGeometry(translatedPolygon, pixelPosMatrix, 0);
-
-        const projected = projectExtrusion(geometry, base, height, pixelPosMatrix);
-        const projectedBase = projected[0];
-        const projectedTop = projected[1];
-        return checkIntersection(projectedBase, projectedTop, projectedQueryGeometry);
+        return queryIntersectsPrism(translatedPolygon, geometry, base, height, pixelPosMatrix);
     }
 }
 
@@ -223,4 +217,51 @@ function projectQueryGeometry(queryGeometry: Point[], pixelPosMatrix: mat4, z: n
         projectedQueryGeometry.push(new Point(v[0] / v[3], v[1] / v[3]));
     }
     return projectedQueryGeometry;
+}
+
+/** Returns true when the projected 3D bounding box of `geometry` over `[zBase, zTop]` misses `projectedQuery`. */
+function prismBoxMissesQuery(geometry: Point[][], zBase: number, zTop: number, m: mat4, projectedQuery: Point[]): boolean {
+    if (projectedQuery.length === 0) return true;
+    let fMinX = Infinity, fMinY = Infinity, fMaxX = -Infinity, fMaxY = -Infinity;
+    for (const ring of geometry) {
+        for (const p of ring) {
+            if (p.x < fMinX) fMinX = p.x;
+            if (p.y < fMinY) fMinY = p.y;
+            if (p.x > fMaxX) fMaxX = p.x;
+            if (p.y > fMaxY) fMaxY = p.y;
+        }
+    }
+    if (fMinX > fMaxX) return true;
+
+    let qMinX = Infinity, qMinY = Infinity, qMaxX = -Infinity, qMaxY = -Infinity;
+    for (const q of projectedQuery) {
+        if (q.x < qMinX) qMinX = q.x;
+        if (q.y < qMinY) qMinY = q.y;
+        if (q.x > qMaxX) qMaxX = q.x;
+        if (q.y > qMaxY) qMaxY = q.y;
+    }
+
+    let pMinX = Infinity, pMinY = Infinity, pMaxX = -Infinity, pMaxY = -Infinity;
+    for (let corner = 0; corner < 8; corner++) {
+        const x = corner & 1 ? fMaxX : fMinX;
+        const y = corner & 2 ? fMaxY : fMinY;
+        const z = corner & 4 ? zTop : zBase;
+        const w = m[3] * x + m[7] * y + m[11] * z + m[15];
+        if (w <= 0) return false;
+        const sx = (m[0] * x + m[4] * y + m[8] * z + m[12]) / w;
+        const sy = (m[1] * x + m[5] * y + m[9] * z + m[13]) / w;
+        if (sx < pMinX) pMinX = sx;
+        if (sy < pMinY) pMinY = sy;
+        if (sx > pMaxX) pMaxX = sx;
+        if (sy > pMaxY) pMaxY = sy;
+    }
+    return pMaxX < qMinX || pMinX > qMaxX || pMaxY < qMinY || pMinY > qMaxY;
+}
+
+/** Tests whether `queryGeometry` intersects the prism over `geometry` from `base` to `height` meters, returning hit distance or `false`. */
+export function queryIntersectsPrism(queryGeometry: Point[], geometry: Point[][], base: number, height: number, pixelPosMatrix: mat4): boolean | number {
+    const projectedQuery = projectQueryGeometry(queryGeometry, pixelPosMatrix, 0);
+    if (prismBoxMissesQuery(geometry, base, height, pixelPosMatrix, projectedQuery)) return false;
+    const [projectedBase, projectedTop] = projectExtrusion(geometry, base, height, pixelPosMatrix);
+    return checkIntersection(projectedBase, projectedTop, projectedQuery);
 }

@@ -15,6 +15,7 @@ import type {IActor} from '../util/actor.ts';
 import type {StyleLayerIndex} from '../style/style_layer_index.ts';
 import type {SubdivisionGranularitySetting} from '../render/subdivision_granularity_settings.ts';
 import type {DashEntry} from '../render/line_atlas.ts';
+import type {VectorTileLayerLike} from '@maplibre/vt-pbf';
 
 export type TileEncoding = 'mlt' | 'mvt';
 
@@ -83,6 +84,7 @@ export type WorkerTileWithData = ExpiryData & {
     collisionBoxArray: CollisionBoxArray;
     rawTileData?: ArrayBuffer;
     encoding?: TileEncoding;
+    meshLayers?: Record<string, VectorTileLayerLike>;
     resourceTiming?: PerformanceResourceTiming[];
     // Only used for benchmarking:
     glyphMap?: GlyphMap | null;

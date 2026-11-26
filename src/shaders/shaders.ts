@@ -51,6 +51,8 @@ import lineGradientSDFFrag from './glsl/line_gradient_sdf.fragment.glsl.g.ts';
 import lineGradientSDFVert from './glsl/line_gradient_sdf.vertex.glsl.g.ts';
 import layerOpacityFrag from './glsl/layer_opacity.fragment.glsl.g.ts';
 import layerOpacityVert from './glsl/layer_opacity.vertex.glsl.g.ts';
+import meshFrag from './glsl/mesh.fragment.glsl.g.ts';
+import meshVert from './glsl/mesh.vertex.glsl.g.ts';
 import rasterFrag from './glsl/raster.fragment.glsl.g.ts';
 import rasterVert from './glsl/raster.vertex.glsl.g.ts';
 import symbolIconFrag from './glsl/symbol_icon.fragment.glsl.g.ts';
@@ -110,6 +112,7 @@ export const shaders: {
     lineSDF: PreparedShader;
     lineGradientSDF: PreparedShader;
     layerOpacity: PreparedShader;
+    mesh: PreparedShader;
     raster: PreparedShader;
     symbolIcon: PreparedShader;
     symbolSDF: PreparedShader;
@@ -148,6 +151,7 @@ export const shaders: {
     lineSDF: prepare(lineSDFFrag, lineSDFVert),
     lineGradientSDF: prepare(lineGradientSDFFrag, lineGradientSDFVert),
     layerOpacity: prepare(layerOpacityFrag, layerOpacityVert),
+    mesh: prepare(meshFrag, meshVert),
     raster: prepare(rasterFrag, rasterVert),
     symbolIcon: prepare(symbolIconFrag, symbolIconVert),
     symbolSDF: prepare(symbolSDFFrag, symbolSDFVert),
